@@ -24,6 +24,8 @@ struct Parameters {
     std::string testRank;       // --rank        : comma-separated ranks (default set below)
     std::string printColumns;   // --print-cols  : comma-separated column indices to dump for TP/FP/FN
     bool printCorrectTaxid = false; // --print-correct-taxid : append true taxid and true taxid-at-rank to TP/FP/FN dumps
+    bool opal = false;          // --opal  : write OPAL-style profiling metrics (.opal.tsv)
+    bool amber = false;         // --amber : write AMBER-style taxonomic binning metrics (.amber.tsv)
 
     // --- shared ---
     int threads = 1;            // --threads

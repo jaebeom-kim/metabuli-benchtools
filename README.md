@@ -166,7 +166,7 @@ benchtools grade <classificationList> <mappingList> <taxonomy dir> [options]
 
 Key options: `--test-type` (`gtdb` [default], `cami`, `cami-long`, `cami-euk`,
 `hiv`, …), `--rank`, `--read-id-col`, `--tax-id-col`, `--score-col`,
-`--skip-secondary`, `--threads`.
+`--skip-secondary`, `--threads`, `--opal`, `--amber`.
 
 Passing `--rank` also writes, per classification file and per requested rank,
 hierarchical reports — `<classificationFile>.<rank>.tp_report.tsv`,
@@ -212,6 +212,34 @@ holding those (0-based) columns copied from the classification result. Adding
 true taxid and the true taxid at the graded rank — so an FP line shows both what
 the read was called and what it should have been. `--print-correct-taxid` also
 works on its own (without `--print-cols`), writing just those two columns.
+
+#### `--opal` / `--amber` — CAMI-style evaluation
+
+These flags re-implement the metrics of the CAMI benchmarking tools
+[OPAL](https://github.com/CAMI-challenge/OPAL) (taxonomic profiling) and
+[AMBER](https://github.com/CAMI-challenge/AMBER) (taxonomic binning) directly on
+`grade`'s per-read predictions, over the canonical ranks superkingdom → species.
+Both match the reference Python implementations numerically.
+
+`--opal` converts the reads into CAMI-style relative-abundance profiles —
+abundance = fraction of **all graded reads** (the unclassified fraction is *not*
+renormalized away; see the `sum_abundances` column) — and writes
+`<classificationFile>.opal.tsv` with, per rank: presence/absence TP/FP/FN,
+purity, completeness, F1, Jaccard; L1 norm error (0–2) and Bray-Curtis (0–1) on
+the abundances; Shannon diversity/equitability of the predicted and true
+profiles; and the rank-independent weighted/unweighted **UniFrac (CAMI)**
+(EMDUnifrac over the joint taxonomy, unit branch length per rank, 0–16; repeated
+on every row).
+
+`--amber` treats each taxon at each rank as a bin (AMBER's *taxonomic binning*,
+`seq` flavor — each read is one sequence; no base-pair lengths exist here). At
+each rank only reads whose **true** taxon exists at that rank are evaluated,
+mirroring AMBER's join against the per-rank gold standard. It writes
+`<classificationFile>.amber.tsv` with, per rank: percentage of assigned reads,
+accuracy, average purity/completeness over bins (± SEM), sample-weighted purity/
+completeness, both F1 flavors, misclassification rate, Rand index, adjusted Rand
+index, and UniFrac; plus `<classificationFile>.amber_bins.tsv` with per-bin
+(per-taxon) purity/completeness and TP / bin-size / true-size read counts.
 
 ### grade-classification — grouped per-read classification
 

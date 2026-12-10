@@ -40,6 +40,8 @@ bool parseArguments(Parameters &par, int argc, const char **argv, int start, std
         if (name == "--score-summary")  { par.scoreSummary = true; continue; }
         if (name == "--score-hist")     { par.scoreHist = true; continue; }
         if (name == "--print-correct-taxid") { par.printCorrectTaxid = true; continue; }
+        if (name == "--opal")  { par.opal = true; continue; }
+        if (name == "--amber") { par.amber = true; continue; }
 
         // Value flags: fetch the value from inline (--flag=value) or the next token.
         auto nextValue = [&](std::string &out) -> bool {

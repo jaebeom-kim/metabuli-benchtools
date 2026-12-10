@@ -18,6 +18,7 @@ add_executable(benchtools
     src/taxonomy/NcbiTaxonomy.cpp
     src/taxonomy/TaxonomyWrapper.cpp
     src/tools/grade.cpp
+    src/tools/camiMetrics.cpp
     src/tools/split.cpp
     src/tools/sampleQueries.cpp
     src/tools/gradeComposition.cpp

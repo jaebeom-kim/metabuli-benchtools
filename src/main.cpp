@@ -38,6 +38,12 @@ const std::vector<Tool> TOOLS = {
      "    --score-hist          write per-file per-rank TP/FP per-taxon score histograms (.scorehist.tsv)\n"
      "    --score-bins INT      histogram bins over [0,1] (default: 20)\n"
      "    --print-cols STR      comma-separated column indices to dump into .tp/.fp/.fn files\n"
+     "    --opal                write OPAL-style profiling metrics per file (.opal.tsv):\n"
+     "                          purity/completeness/F1/Jaccard on taxa presence, L1 norm,\n"
+     "                          Bray-Curtis, Shannon, weighted/unweighted UniFrac (CAMI)\n"
+     "    --amber               write AMBER-style taxonomic binning metrics per file\n"
+     "                          (.amber.tsv, .amber_bins.tsv): per-bin purity/completeness\n"
+     "                          averages, sample-weighted versions, accuracy, (A)RI, UniFrac\n"
      "    --skip-secondary      count only the first classification per read (GTDB only)\n"
      "    --verbosity INT       3 prints per-read decisions (default: 2)\n"
      "    --threads INT         number of OpenMP threads (default: 1)",

@@ -2,6 +2,7 @@
 #include "Parameters.h"
 #include "Util.h"
 #include "gradeCommon.h"
+#include "camiMetrics.h"
 
 #include <string>
 #include <iostream>
@@ -596,6 +597,16 @@ par, cout, printColumnsIdx, cerr, names, nodes, merged)
                 results[i].countsAtRanks[rank].calculate();
             }
 
+            // OPAL/AMBER-style evaluation over the canonical CAMI ranks.
+            // Writes .opal.tsv / .amber.tsv / .amber_bins.tsv next to the
+            // classification result; the stdout summary is printed below.
+            string camiSummary;
+            if (par.opal || par.amber) {
+                camiSummary = computeCamiMetrics(classList, rightAnswers, ncbiTaxonomy,
+                                                 par.opal, par.amber,
+                                                 readClassificationFileName);
+            }
+
             // Write per-file, per-rank histograms of per-taxon average scores
             // (TP and FP), binned over [0,1].
             if (par.scoreHist) {
@@ -711,6 +722,9 @@ par, cout, printColumnsIdx, cerr, names, nodes, merged)
                         cout << rank << " TPscore " << tpMean << " sd " << tpSd << " (" << tpG << " taxa)"
                              << " FPscore " << fpMean << " sd " << fpSd << " (" << fpG << " taxa)" << endl;
                     }
+                }
+                if (!camiSummary.empty()) {
+                    cout << camiSummary;
                 }
                 cout << endl;
             }
