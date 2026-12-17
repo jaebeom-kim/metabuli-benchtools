@@ -258,7 +258,7 @@ and predicted taxon at that rank. The output,
 
 ```
 rank  taxID  name  is_truth  truth_reads  TP  FN_misassigned  FN_unassigned
-predicted_reads  FP_inflow  precision  recall
+predicted_reads  FP_inflow  precision  recall  top3_fp_inflow_src
 ```
 
 - `recall` = TP / `truth_reads`; the FN side is split into reads sent to
@@ -270,6 +270,8 @@ predicted_reads  FP_inflow  precision  recall
 - Taxa that are **not** in the ground truth but still received reads appear as
   `is_truth = N` rows, so you can see exactly where misclassified reads leaked
   to (their `recall` is `na`).
+- `top3_fp_inflow_src` names the three true taxa contributing the most reads to
+  the taxon's FP inflow, as `name(taxid)=reads` joined by `;` (`-` if none).
 
 Rows list truth taxa first (by `truth_reads`), then non-truth taxa (by inflow).
 Reads whose true taxon has no ancestor at the rank are skipped entirely. The

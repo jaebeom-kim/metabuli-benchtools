@@ -156,6 +156,8 @@ int gradePerTaxon(const Parameters & par) {
         };
 
         unordered_map<TaxID, PerTaxon> table;
+        // Where each taxon's FP inflow comes from: predicted taxon -> true taxon -> reads.
+        unordered_map<TaxID, unordered_map<TaxID, long>> inflowSources;
         long gradedReads = 0, skippedNoTruth = 0;
         for (size_t j = 0; j < classList.size(); j++) {
             const TaxID trueAt = atRank(rightAnswers[j]);
@@ -174,6 +176,7 @@ int gradePerTaxon(const Parameters & par) {
             } else {
                 t.fnMisassigned++;
                 table[predAt].predictedReads++; // inflow into the (possibly non-truth) taxon
+                inflowSources[predAt][trueAt]++;
             }
         }
 
@@ -202,8 +205,27 @@ int gradePerTaxon(const Parameters & par) {
               "#taxa absent from the ground truth; predicted_reads shows how many reads\n"
               "#leaked into them. Reads whose truth has no taxon at this rank are skipped.\n";
         of << "rank\ttaxID\tname\tis_truth\ttruth_reads\tTP\tFN_misassigned\tFN_unassigned\t"
-              "predicted_reads\tFP_inflow\tprecision\trecall\n";
+              "predicted_reads\tFP_inflow\tprecision\trecall\ttop3_fp_inflow_src\n";
         of << std::fixed << std::setprecision(6);
+
+        // "name(taxid)=reads;..." for the top-3 true taxa feeding a taxon's FP inflow.
+        auto topInflow = [&](TaxID tid) -> string {
+            auto it = inflowSources.find(tid);
+            if (it == inflowSources.end() || it->second.empty()) return "-";
+            vector<pair<TaxID, long>> src(it->second.begin(), it->second.end());
+            sort(src.begin(), src.end(), [](const pair<TaxID, long> & a, const pair<TaxID, long> & b) {
+                if (a.second != b.second) return a.second > b.second;
+                return a.first < b.first;
+            });
+            ostringstream oss;
+            for (size_t k = 0; k < src.size() && k < 3; k++) {
+                if (k > 0) oss << ";";
+                const TaxonNode * node = tax.taxonNode(src[k].first, false);
+                const char * name = node ? tax.getString(node->nameIdx) : "";
+                oss << name << "(" << src[k].first << ")=" << src[k].second;
+            }
+            return oss.str();
+        };
 
         double precSum = 0.0, recSum = 0.0;
         long nTruthTaxa = 0, nOtherTaxa = 0, inflowOther = 0;
@@ -225,10 +247,11 @@ int gradePerTaxon(const Parameters & par) {
             }
             of << "\t";
             if (isTruth) {
-                of << (double) t.tp / (double) t.truthReads << "\n";
+                of << (double) t.tp / (double) t.truthReads;
             } else {
-                of << "na\n";
+                of << "na";
             }
+            of << "\t" << topInflow(tid) << "\n";
 
             if (isTruth) {
                 nTruthTaxa++;
