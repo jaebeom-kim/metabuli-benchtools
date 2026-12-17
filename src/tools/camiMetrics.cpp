@@ -19,8 +19,6 @@ const vector<string> & camiCanonicalRanks() {
     return ranks;
 }
 
-namespace {
-
 // Resolve `taxId`'s ancestor exactly at `rank` (0 if the lineage has no taxon
 // of that rank). getTaxIdAtRank() stops at the first node whose rank is at or
 // above the requested one, so the result's rank is verified before accepting.
@@ -33,6 +31,8 @@ TaxID taxIdAtRankStrict(const TaxonomyWrapper & tax, TaxID taxId,
     if (node == nullptr) return 0;
     return NcbiTaxonomy::findRankIndex(tax.getString(node->rankIdx)) == rankIdx ? at : 0;
 }
+
+namespace {
 
 string fmt(double v) {
     if (std::isnan(v)) return "na";

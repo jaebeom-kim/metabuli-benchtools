@@ -19,6 +19,7 @@ add_executable(benchtools
     src/taxonomy/TaxonomyWrapper.cpp
     src/tools/grade.cpp
     src/tools/camiMetrics.cpp
+    src/tools/gradePerTaxon.cpp
     src/tools/split.cpp
     src/tools/sampleQueries.cpp
     src/tools/gradeComposition.cpp

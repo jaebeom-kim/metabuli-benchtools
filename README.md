@@ -241,6 +241,41 @@ completeness, both F1 flavors, misclassification rate, Rand index, adjusted Rand
 index, and UniFrac; plus `<classificationFile>.amber_bins.tsv` with per-bin
 (per-taxon) purity/completeness and TP / bin-size / true-size read counts.
 
+### grade-per-taxon — per-true-taxon precision / recall
+
+Evaluates **one** classification result against a per-read answer sheet,
+reporting precision and recall separately for every **true** taxon at the
+requested rank(s).
+
+```sh
+benchtools grade-per-taxon <classification.tsv> <mapping> <taxonomy dir> \
+    --rank species,genus [--test-type ...] [--read-id-col N] [--tax-id-col N]
+```
+
+At each rank (`--rank`, default `species`), every read is resolved to its true
+and predicted taxon at that rank. The output,
+`<classification.tsv>.<rank>.per_taxon.tsv`, has one row per taxon:
+
+```
+rank  taxID  name  is_truth  truth_reads  TP  FN_misassigned  FN_unassigned
+predicted_reads  FP_inflow  precision  recall
+```
+
+- `recall` = TP / `truth_reads`; the FN side is split into reads sent to
+  *another* taxon at the rank (`FN_misassigned`) and reads with no prediction at
+  the rank (`FN_unassigned` — unclassified or classified above the rank).
+- `precision` = TP / `predicted_reads`, where `predicted_reads` counts every
+  read assigned *to* that taxon and `FP_inflow` = `predicted_reads` − TP is how
+  many of them really belong elsewhere.
+- Taxa that are **not** in the ground truth but still received reads appear as
+  `is_truth = N` rows, so you can see exactly where misclassified reads leaked
+  to (their `recall` is `na`).
+
+Rows list truth taxa first (by `truth_reads`), then non-truth taxa (by inflow).
+Reads whose true taxon has no ancestor at the rank are skipped entirely. The
+stdout summary prints, per rank, the graded-read count, macro-averaged
+precision/recall over true taxa, and the total leak into non-truth taxa.
+
 ### grade-classification — grouped per-read classification
 
 The multi-tool version of `grade`: grades many tools × communities in one run and

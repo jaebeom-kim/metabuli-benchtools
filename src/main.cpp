@@ -11,6 +11,7 @@ int sampleQueries(const Parameters &par);
 int gradeComposition(const Parameters &par);
 int gradeClassification(const Parameters &par);
 int taxidReport(const Parameters &par);
+int gradePerTaxon(const Parameters &par);
 
 namespace {
 
@@ -109,6 +110,25 @@ const std::vector<Tool> TOOLS = {
      "    [outReport]           output path (default: stdout)\n"
      "  Output columns: clade_proportion  clade_count  taxon_count  rank  taxID  name",
      taxidReport},
+
+    {"grade-per-taxon", 3,
+     "grade-per-taxon <classification.tsv> <mapping> <taxonomyDir> [options]\n"
+     "    Per-true-taxon precision/recall of one classification result.\n"
+     "    At each requested rank, every read is resolved to its true and predicted\n"
+     "    taxon; each TRUE taxon gets recall = TP/truth_reads, precision =\n"
+     "    TP/predicted_reads, and an FN breakdown (misassigned vs unassigned).\n"
+     "    Taxa NOT in the ground truth are listed with the number of reads that\n"
+     "    leaked into them (FP inflow).\n"
+     "    <classification.tsv>  a single classification result (e.g. _classifications.tsv)\n"
+     "    <mapping>             per-read answer sheet: accession<TAB>taxid (or CAMI format)\n"
+     "    <taxonomyDir>         directory with names.dmp, nodes.dmp, merged.dmp\n"
+     "  Options:\n"
+     "    --rank STR            comma-separated ranks to evaluate (default: species)\n"
+     "    --test-type STR       read-id parsing: gtdb [default], gtdb-amgsim, cami, kapk, ...\n"
+     "    --read-id-col INT     0-based read-id column (default: 1)\n"
+     "    --tax-id-col INT      0-based predicted-taxid column (default: 2)\n"
+     "  Output: <classification.tsv>.<rank>.per_taxon.tsv",
+     gradePerTaxon},
 
     {"grade-classification", 3,
      "grade-classification <classificationList> <mapping> <taxonomyDir> [options]\n"

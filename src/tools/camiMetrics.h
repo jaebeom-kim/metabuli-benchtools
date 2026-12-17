@@ -21,6 +21,11 @@
 // taxonomies do not provide a reliable strain rank.
 const std::vector<std::string> & camiCanonicalRanks();
 
+// Resolve `taxId`'s ancestor exactly at `rank` (0 if the lineage has no taxon
+// of that rank). `rankIdx` must be NcbiTaxonomy::findRankIndex(rank).
+TaxID taxIdAtRankStrict(const TaxonomyWrapper & tax, TaxID taxId,
+                        const std::string & rank, int rankIdx);
+
 // Compute OPAL and/or AMBER metrics for one classification result.
 // `preds`/`truths` hold the per-read predicted and true taxids (0/1 = unclassified).
 // Writes <outPrefix>.opal.tsv, <outPrefix>.amber.tsv and <outPrefix>.amber_bins.tsv
