@@ -258,7 +258,7 @@ and predicted taxon at that rank. The output,
 
 ```
 rank  taxID  name  is_truth  truth_reads  TP  FN_misassigned  FN_unassigned
-predicted_reads  FP_inflow  precision  recall  top3_fp_inflow_src
+predicted_reads  FP_inflow  precision  recall  top3_fp_inflow_src  top3_fn_misassigned_dst
 ```
 
 - `recall` = TP / `truth_reads`; the FN side is split into reads sent to
@@ -271,7 +271,9 @@ predicted_reads  FP_inflow  precision  recall  top3_fp_inflow_src
   `is_truth = N` rows, so you can see exactly where misclassified reads leaked
   to (their `recall` is `na`).
 - `top3_fp_inflow_src` names the three true taxa contributing the most reads to
-  the taxon's FP inflow, as `name(taxid)=reads` joined by `;` (`-` if none).
+  the taxon's FP inflow, and `top3_fn_misassigned_dst` the three taxa its own
+  misassigned reads most often went to — both as `name(taxid)=reads` joined by
+  `;` (`-` if none).
 - The `TP`, `FN_misassigned`, `FN_unassigned`, and `FP_inflow` cells are written
   as `count(avg_score)` — the mean `--score-col` value of the reads in that
   category (the parenthesis is omitted when the count is 0). As with `grade`,

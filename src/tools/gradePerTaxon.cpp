@@ -180,8 +180,10 @@ int gradePerTaxon(const Parameters & par) {
         };
 
         unordered_map<TaxID, PerTaxon> table;
-        // Where each taxon's FP inflow comes from: predicted taxon -> true taxon -> reads.
+        // Where each taxon's FP inflow comes from: predicted taxon -> true taxon -> reads,
+        // and where each taxon's misassigned reads go: true taxon -> predicted taxon -> reads.
         unordered_map<TaxID, unordered_map<TaxID, long>> inflowSources;
+        unordered_map<TaxID, unordered_map<TaxID, long>> misassignedDest;
         long gradedReads = 0, skippedNoTruth = 0;
         for (size_t j = 0; j < classList.size(); j++) {
             const TaxID trueAt = atRank(rightAnswers[j]);
@@ -207,6 +209,7 @@ int gradePerTaxon(const Parameters & par) {
                 p.predictedReads++;
                 p.inflowScore += sc;
                 inflowSources[predAt][trueAt]++;
+                misassignedDest[trueAt][predAt]++;
             }
         }
 
@@ -237,13 +240,16 @@ int gradePerTaxon(const Parameters & par) {
               "#TP/FN_misassigned/FN_unassigned/FP_inflow cells are count(avg_score),\n"
               "#the mean --score-col value of the reads in that category.\n";
         of << "rank\ttaxID\tname\tis_truth\ttruth_reads\tTP\tFN_misassigned\tFN_unassigned\t"
-              "predicted_reads\tFP_inflow\tprecision\trecall\ttop3_fp_inflow_src\n";
+              "predicted_reads\tFP_inflow\tprecision\trecall\ttop3_fp_inflow_src\t"
+              "top3_fn_misassigned_dst\n";
         of << std::fixed << std::setprecision(6);
 
-        // "name(taxid)=reads;..." for the top-3 true taxa feeding a taxon's FP inflow.
-        auto topInflow = [&](TaxID tid) -> string {
-            auto it = inflowSources.find(tid);
-            if (it == inflowSources.end() || it->second.empty()) return "-";
+        // "name(taxid)=reads;..." for the top-3 counterpart taxa in `m`
+        // (FP-inflow sources or FN-misassignment destinations of taxon `tid`).
+        auto top3 = [&](const unordered_map<TaxID, unordered_map<TaxID, long>> & m,
+                        TaxID tid) -> string {
+            auto it = m.find(tid);
+            if (it == m.end() || it->second.empty()) return "-";
             vector<pair<TaxID, long>> src(it->second.begin(), it->second.end());
             sort(src.begin(), src.end(), [](const pair<TaxID, long> & a, const pair<TaxID, long> & b) {
                 if (a.second != b.second) return a.second > b.second;
@@ -287,7 +293,7 @@ int gradePerTaxon(const Parameters & par) {
             } else {
                 of << "na";
             }
-            of << "\t" << topInflow(tid) << "\n";
+            of << "\t" << top3(inflowSources, tid) << "\t" << top3(misassignedDest, tid) << "\n";
 
             if (isTruth) {
                 nTruthTaxa++;
