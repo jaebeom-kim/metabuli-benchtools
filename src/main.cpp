@@ -127,6 +127,9 @@ const std::vector<Tool> TOOLS = {
      "    --test-type STR       read-id parsing: gtdb [default], gtdb-amgsim, cami, kapk, ...\n"
      "    --read-id-col INT     0-based read-id column (default: 1)\n"
      "    --tax-id-col INT      0-based predicted-taxid column (default: 2)\n"
+     "    --score-col INT       0-based score column for the count(avg_score) cells\n"
+     "                          (default: 0; point it at the real score column,\n"
+     "                           e.g. 4 for Metabuli's DNA score)\n"
      "  Output: <classification.tsv>.<rank>.per_taxon.tsv",
      gradePerTaxon},
 

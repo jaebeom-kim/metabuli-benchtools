@@ -31,7 +31,23 @@ struct PerTaxon {
     long fnMisassigned = 0;  // of those, predicted as some OTHER taxon at the rank
     long fnUnassigned = 0;   // of those, with no prediction at the rank
     long predictedReads = 0; // all reads predicted as this taxon (TP + inflow)
+    // Read-score sums (--score-col) of each category, for "count(avg_score)".
+    double tpScore = 0.0;
+    double fnMisScore = 0.0;
+    double fnUnScore = 0.0;
+    double inflowScore = 0.0; // scores of the FP reads that leaked INTO this taxon
 };
+
+// "count(avg_score)" cell: the category's read count with the mean score of
+// those reads in parentheses (count alone when the category is empty).
+std::string countWithScore(long count, double scoreSum) {
+    std::ostringstream oss;
+    oss << count;
+    if (count > 0) {
+        oss << "(" << std::fixed << std::setprecision(4) << scoreSum / (double) count << ")";
+    }
+    return oss.str();
+}
 
 } // namespace
 
@@ -94,6 +110,7 @@ int gradePerTaxon(const Parameters & par) {
     // Load the classification result (same read-id parsing as `grade`).
     vector<int> rightAnswers;
     vector<int> classList;
+    vector<float> scores;
     {
         ifstream cls(classificationFileName);
         if (!cls.is_open()) {
@@ -138,6 +155,13 @@ int gradePerTaxon(const Parameters & par) {
 
             rightAnswers.push_back(assacc2taxid[id]);
             classList.push_back(stoi(fields[par.taxidCol]));
+
+            // Read score (--score-col) for the count(avg_score) cells.
+            float sc = 0.0f;
+            if ((size_t) par.scoreCol < fields.size()) {
+                try { sc = stof(fields[par.scoreCol]); } catch (...) { sc = 0.0f; }
+            }
+            scores.push_back(sc);
         }
     }
     cout << "Classification results loaded (" << classList.size() << " reads)" << endl;
@@ -168,14 +192,20 @@ int gradePerTaxon(const Parameters & par) {
             gradedReads++;
             PerTaxon & t = table[trueAt];
             t.truthReads++;
+            const double sc = scores[j];
             if (predAt == 0) {
                 t.fnUnassigned++;
+                t.fnUnScore += sc;
             } else if (predAt == trueAt) {
                 t.tp++;
+                t.tpScore += sc;
                 t.predictedReads++;
             } else {
                 t.fnMisassigned++;
-                table[predAt].predictedReads++; // inflow into the (possibly non-truth) taxon
+                t.fnMisScore += sc;
+                PerTaxon & p = table[predAt]; // inflow into the (possibly non-truth) taxon
+                p.predictedReads++;
+                p.inflowScore += sc;
                 inflowSources[predAt][trueAt]++;
             }
         }
@@ -203,7 +233,9 @@ int gradePerTaxon(const Parameters & par) {
         ofstream of(outPath);
         of << "#Per-true-taxon precision/recall at rank '" << rank << "'. is_truth=N rows are\n"
               "#taxa absent from the ground truth; predicted_reads shows how many reads\n"
-              "#leaked into them. Reads whose truth has no taxon at this rank are skipped.\n";
+              "#leaked into them. Reads whose truth has no taxon at this rank are skipped.\n"
+              "#TP/FN_misassigned/FN_unassigned/FP_inflow cells are count(avg_score),\n"
+              "#the mean --score-col value of the reads in that category.\n";
         of << "rank\ttaxID\tname\tis_truth\ttruth_reads\tTP\tFN_misassigned\tFN_unassigned\t"
               "predicted_reads\tFP_inflow\tprecision\trecall\ttop3_fp_inflow_src\n";
         of << std::fixed << std::setprecision(6);
@@ -238,8 +270,12 @@ int gradePerTaxon(const Parameters & par) {
             const char * name = node ? tax.getString(node->nameIdx) : "";
 
             of << rank << "\t" << tid << "\t" << name << "\t" << (isTruth ? "Y" : "N") << "\t"
-               << t.truthReads << "\t" << t.tp << "\t" << t.fnMisassigned << "\t"
-               << t.fnUnassigned << "\t" << t.predictedReads << "\t" << fpInflow << "\t";
+               << t.truthReads << "\t"
+               << countWithScore(t.tp, t.tpScore) << "\t"
+               << countWithScore(t.fnMisassigned, t.fnMisScore) << "\t"
+               << countWithScore(t.fnUnassigned, t.fnUnScore) << "\t"
+               << t.predictedReads << "\t"
+               << countWithScore(fpInflow, t.inflowScore) << "\t";
             if (t.predictedReads > 0) {
                 of << (double) t.tp / (double) t.predictedReads;
             } else {

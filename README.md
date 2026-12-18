@@ -272,6 +272,12 @@ predicted_reads  FP_inflow  precision  recall  top3_fp_inflow_src
   to (their `recall` is `na`).
 - `top3_fp_inflow_src` names the three true taxa contributing the most reads to
   the taxon's FP inflow, as `name(taxid)=reads` joined by `;` (`-` if none).
+- The `TP`, `FN_misassigned`, `FN_unassigned`, and `FP_inflow` cells are written
+  as `count(avg_score)` — the mean `--score-col` value of the reads in that
+  category (the parenthesis is omitted when the count is 0). As with `grade`,
+  `--score-col` defaults to column 0, which in a Metabuli result is the
+  `is_classified` flag; point it at the real score column (e.g. `--score-col 4`)
+  for meaningful averages.
 
 Rows list truth taxa first (by `truth_reads`), then non-truth taxa (by inflow).
 Reads whose true taxon has no ancestor at the rank are skipped entirely. The
